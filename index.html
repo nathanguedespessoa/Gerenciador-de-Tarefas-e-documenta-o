@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Tarefas Neo-Brutalista</title>
+    <style>
+        /* Reset e variáveis */
+        :root {
+            --cor-primaria: #000000;
+            --cor-secundaria: #ffffff;
+            --cor-destaque: #ff0000;
+            --cor-baixa: #4CAF50;
+            --cor-media: #FFC107;
+            --cor-alta: #F44336;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Estilos gerais */
+        body {
+            background-color: var(--cor-secundaria);
+            color: var(--cor-primaria);
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Cabeçalho neo-brutalista */
+        h1 {
+            font-size: 3rem;
+            text-transform: uppercase;
+            border: 4px solid var(--cor-primaria);
+            padding: 1rem;
+            margin-bottom: 2rem;
+            background: repeating-linear-gradient(45deg, #000 0, #000 2px, transparent 2px, transparent 8px);
+            color: white;
+            text-shadow: 3px 3px 0 var(--cor-destaque);
+        }
+
+        /* Formulário */
+        .form-container {
+            border: 4px solid var(--cor-primaria);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 2px solid var(--cor-primaria);
+            font-size: 1rem;
+            background: var(--cor-secundaria);
+        }
+
+        button {
+            background: var(--cor-primaria);
+            color: var(--cor-secundaria);
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: transform 0.1s;
+        }
+
+        button:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 4px 4px 0 var(--cor-destaque);
+        }
+
+        /* Filtros */
+        .filtros {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .filtro-btn {
+            border: 2px solid var(--cor-primaria);
+            background: var(--cor-secundaria);
+            color: var(--cor-primaria);
+        }
+
+        .filtro-btn.ativo {
+            background: var(--cor-primaria);
+            color: var(--cor-secundaria);
+        }
+
+        /* Lista de tarefas */
+        .lista-tarefas {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .tarefa {
+            border: 2px solid var(--cor-primaria);
+            padding: 1rem;
+            display: grid;
+            gap: 0.5rem;
+            position: relative;
+        }
+
+        .tarefa[data-prioridade="baixa"] {
+            border-left: 8px solid var(--cor-baixa);
+        }
+
+        .tarefa[data-prioridade="media"] {
+            border-left: 8px solid var(--cor-media);
+        }
+
+        .tarefa[data-prioridade="alta"] {
+            border-left: 8px solid var(--cor-alta);
+        }
+
+        .tarefa.concluida {
+            opacity: 0.7;
+            background: #f0f0f0;
+        }
+
+        .tarefa.concluida h3 {
+            text-decoration: line-through;
+        }
+
+        .acoes {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Mensagens de erro/sucesso */
+        .mensagem {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 2px solid var(--cor-primaria);
+        }
+
+        .mensagem.erro {
+            background: var(--cor-alta);
+            color: white;
+        }
+
+        .mensagem.sucesso {
+            background: var(--cor-baixa);
+            color: white;
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .filtros {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Container para mensagens -->
+    <div id="mensagens"></div>
+
+    <h1>Gerenciador de Tarefas</h1>
+
+    <!-- Formulário de criação/edição -->
+    <div class="form-container">
+        <form id="formTarefa">
+            <input type="hidden" id="tarefaId">
+            <div class="form-group">
+                <label for="titulo">Título*</label>
+                <input type="text" id="titulo" required>
+            </div>
+            <div class="form-group">
+                <label for="descricao">Descrição</label>
+                <textarea id="descricao" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+                <label for="prioridade">Prioridade</label>
+                <select id="prioridade">
+                    <option value="baixa">Baixa</option>
+                    <option value="media">Média</option>
+                    <option value="alta">Alta</option>
+                </select>
+            </div>
+            <button type="submit">Salvar Tarefa</button>
+        </form>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filtros">
+        <input type="text" id="busca" placeholder="Buscar por título...">
+        <button class="filtro-btn ativo" data-filtro="todas">Todas</button>
+        <button class="filtro-btn" data-filtro="ativas">Ativas</button>
+        <button class="filtro-btn" data-filtro="concluidas">Concluídas</button>
+    </div>
+
+    <!-- Lista de tarefas -->
+    <div id="listaTarefas" class="lista-tarefas"></div>
+
+    <script>
+        // Classe principal do gerenciador de tarefas
+        class GerenciadorTarefas {
+            constructor() {
+                // Inicialização das propriedades
+                this.tarefas = JSON.parse(localStorage.getItem('tarefas')) || [];
+                this.filtroAtual = 'todas';
+                this.termoBusca = '';
+
+                // Referências dos elementos DOM
+                this.form = document.getElementById('formTarefa');
+                this.listaTarefas = document.getElementById('listaTarefas');
+                this.buscaInput = document.getElementById('busca');
+                this.mensagensContainer = document.getElementById('mensagens');
+
+                // Bind dos eventos
+                this.inicializarEventos();
+                
+                // Renderização inicial
+                this.renderizarTarefas();
+            }
+
+            // Inicialização dos event listeners
+            inicializarEventos() {
+                // Evento de submit do formulário
+                this.form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.salvarTarefa();
+                });
+
+                // Evento de busca
+                this.buscaInput.addEventListener('input', (e) => {
+                    this.termoBusca = e.target.value;
+                    this.renderizarTarefas();
+                });
+
+                // Eventos dos botões de filtro
+                document.querySelectorAll('.filtro-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('ativo'));
+                        btn.classList.add('ativo');
+                        this.filtroAtual = btn.dataset.filtro;
+                        this.renderizarTarefas();
+                    });
+                });
+            }
+
+            // Exibe mensagem temporária
+            mostrarMensagem(texto, tipo = 'sucesso') {
+                const div = document.createElement('div');
+                div.textContent = texto;
+                div.className = `mensagem ${tipo}`;
+                this.mensagensContainer.appendChild(div);
+                setTimeout(() => div.remove(), 3000);
+            }
+
+            // Salva tarefa (criar/editar)
+            async salvarTarefa() {
+                const id = document.getElementById('tarefaId').value;
+                const titulo = document.getElementById('titulo').value.trim();
+                const descricao = document.getElementById('descricao').value.trim();
+                const prioridade = document.getElementById('prioridade').value;
+
+                if (!titulo) {
+                    this.mostrarMensagem('Título é obrigatório!', 'erro');
+                    return;
+                }
+
+                const tarefa = {
+                    id: id || Date.now().toString(),
+                    titulo,
+                    descricao,
+                    prioridade,
+                    concluida: id ? this.tarefas.find(t => t.id === id)?.concluida || false : false,
+                    timestamp: Date.now()
+                };
+
+                // Se for uma nova tarefa
+                if (!id) {
+                    try {
+                        const response = await fetch('http://localhost:3000/tarefas', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            mode: 'cors',
+                            body: JSON.stringify(tarefa)
+                        });
+
+                        if (!response.ok) throw new Error('Erro ao enviar tarefa para o servidor');
+                        
+                        this.mostrarMensagem('Tarefa sincronizada com o servidor!');
+                    } catch (error) {
+                        this.mostrarMensagem('Tarefa salva offline - erro de conexão com servidor', 'erro');
+                    }
+
+                    this.tarefas.push(tarefa);
+                } else {
+                    // Se for edição
+                    const index = this.tarefas.findIndex(t => t.id === id);
+                    if (index !== -1) {
+                        this.tarefas[index] = tarefa;
+                    }
+                }
+
+                // Atualiza localStorage e UI
+                localStorage.setItem('tarefas', JSON.stringify(this.tarefas));
+                this.form.reset();
+                document.getElementById('tarefaId').value = '';
+                this.renderizarTarefas();
+                this.mostrarMensagem('Tarefa salva com sucesso!');
+            }
+
+            // Edita uma tarefa existente
+            editarTarefa(id) {
+                const tarefa = this.tarefas.find(t => t.id === id);
+                if (tarefa) {
+                    document.getElementById('tarefaId').value = tarefa.id;
+                    document.getElementById('titulo').value = tarefa.titulo;
+                    document.getElementById('descricao').value = tarefa.descricao;
+                    document.getElementById('prioridade').value = tarefa.prioridade;
+                }
+            }
+
+            // Alterna status de conclusão
+            alternarConclusao(id) {
+                const index = this.tarefas.findIndex(t => t.id === id);
+                if (index !== -1) {
+                    this.tarefas[index].concluida = !this.tarefas[index].concluida;
+                    localStorage.setItem('tarefas', JSON.stringify(this.tarefas));
+                    this.renderizarTarefas();
+                }
+            }
+
+            // Remove uma tarefa
+            removerTarefa(id) {
+                if (confirm('Tem certeza que deseja remover esta tarefa?')) {
+                    this.tarefas = this.tarefas.filter(t => t.id !== id);
+                    localStorage.setItem('tarefas', JSON.stringify(this.tarefas));
+                    this.renderizarTarefas();
+                    this.mostrarMensagem('Tarefa removida com sucesso!');
+                }
+            }
+
+            // Filtra as tarefas conforme critérios atuais
+            filtrarTarefas() {
+                let tarefasFiltradas = [...this.tarefas];
+
+                // Aplica filtro de status
+                if (this.filtroAtual === 'ativas') {
+                    tarefasFiltradas = tarefasFiltradas.filter(t => !t.concluida);
+                } else if (this.filtroAtual === 'concluidas') {
+                    tarefasFiltradas = tarefasFiltradas.filter(t => t.concluida);
+                }
+
+                // Aplica busca por título
+                if (this.termoBusca) {
+                    tarefasFiltradas = tarefasFiltradas.filter(t => 
+                        t.titulo.toLowerCase().includes(this.termoBusca.toLowerCase())
+                    );
+                }
+
+                // Ordena por timestamp (mais recentes primeiro)
+                return tarefasFiltradas.sort((a, b) => b.timestamp - a.timestamp);
+            }
+
+            // Renderiza a lista de tarefas
+            renderizarTarefas() {
+                const tarefasFiltradas = this.filtrarTarefas();
+                
+                // Limpa a lista atual
+                this.listaTarefas.innerHTML = '';
+
+                // Renderiza cada tarefa
+                tarefasFiltradas.forEach(tarefa => {
+                    const elemento = document.createElement('div');
+                    elemento.className = `tarefa ${tarefa.concluida ? 'concluida' : ''}`;
+                    elemento.setAttribute('data-prioridade', tarefa.prioridade);
+
+                    // Usa textContent para proteção contra XSS
+                    const titulo = document.createElement('h3');
+                    titulo.textContent = tarefa.titulo;
+
+                    const descricao = document.createElement('p');
+                    descricao.textContent = tarefa.descricao;
+
+                    const prioridade = document.createElement('span');
+                    prioridade.textContent = `Prioridade: ${tarefa.prioridade}`;
+
+                    const acoes = document.createElement('div');
+                    acoes.className = 'acoes';
+
+                    // Botão concluir
+                    const btnConcluir = document.createElement('button');
+                    btnConcluir.textContent = tarefa.concluida ? 'Reativar' : 'Concluir';
+                    btnConcluir.onclick = () => this.alternarConclusao(tarefa.id);
+
+                    // Botão editar
+                    const btnEditar = document.createElement('button');
+                    btnEditar.textContent = 'Editar';
+                    btnEditar.onclick = () => this.editarTarefa(tarefa.id);
+
+                    // Botão remover
+                    const btnRemover = document.createElement('button');
+                    btnRemover.textContent = 'Remover';
+                    btnRemover.onclick = () => this.removerTarefa(tarefa.id);
+
+                    // Monta a estrutura do elemento
+                    acoes.appendChild(btnConcluir);
+                    acoes.appendChild(btnEditar);
+                    acoes.appendChild(btnRemover);
+
+                    elemento.appendChild(titulo);
+                    elemento.appendChild(descricao);
+                    elemento.appendChild(prioridade);
+                    elemento.appendChild(acoes);
+
+                    this.listaTarefas.appendChild(elemento);
+                });
+            }
+        }
+
+        // Inicializa o gerenciador quando o DOM estiver pronto
+        document.addEventListener('DOMContentLoaded', () => {
+            new GerenciadorTarefas();
+        });
+    </script>
+</body>
+</html>
